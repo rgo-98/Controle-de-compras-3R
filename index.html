@@ -480,7 +480,8 @@
     .form-lancamento .campo-largo { grid-column: 1 / -1; }
     .form-lancamento .btn-lancar { grid-column: 1 / -1; height: 46px; font-size: 16px; }
 
-    #l-valor { font-weight: 600; font-variant-numeric: tabular-nums; }
+    #l-valor { font-weight: 600; }
+    .campo-moeda { font-variant-numeric: tabular-nums; }
 
     .lista-cabeca {
       display: flex;
@@ -775,7 +776,7 @@
 
         <div class="campo" id="campo-faturamento">
           <label for="faturamento">Faturamento previsto (R$)</label>
-          <input type="number" id="faturamento" step="0.01" min="0" placeholder="Ex.: 1100000" />
+          <input type="text" id="faturamento" class="campo-moeda" inputmode="decimal" autocomplete="off" placeholder="Ex.: 1.100.000,00" />
         </div>
 
         <div class="campo" id="campo-percentual">
@@ -785,7 +786,7 @@
 
         <div class="campo" id="campo-meta-fixa" style="display:none">
           <label for="meta-fixa">Meta do mês (R$)</label>
-          <input type="number" id="meta-fixa" step="0.01" min="0" placeholder="Ex.: 660000" />
+          <input type="text" id="meta-fixa" class="campo-moeda" inputmode="decimal" autocomplete="off" placeholder="Ex.: 660.000,00" />
         </div>
 
         <div class="campo campo-acao">
@@ -807,7 +808,7 @@
           </div>
           <div class="campo">
             <label for="l-valor">Valor (R$)</label>
-            <input type="number" id="l-valor" step="0.01" min="0" placeholder="0,00" inputmode="decimal" />
+            <input type="text" id="l-valor" class="campo-moeda" inputmode="decimal" autocomplete="off" placeholder="0,00" />
           </div>
           <div class="campo">
             <label for="l-data">Data da compra</label>
@@ -1111,9 +1112,9 @@ function carregarConfigMeta() {
   const mes = $('mes-ativo').value;
   const cfg = getMetaDoMes(mes) || { tipo: 'percentual', percentual: 65 };
 
-  $('faturamento').value  = cfg.faturamento || '';
+  $('faturamento').value  = cfg.faturamento ? formatarValorCampo(cfg.faturamento) : '';
   $('percentual').value   = cfg.percentual != null ? cfg.percentual : 65;
-  $('meta-fixa').value    = cfg.metaFixa || '';
+  $('meta-fixa').value    = cfg.metaFixa ? formatarValorCampo(cfg.metaFixa) : '';
 
   const tipo = cfg.tipo || 'percentual';
   document.querySelectorAll('input[name="tipo-meta"]').forEach(r => r.checked = (r.value === tipo));
@@ -1136,9 +1137,9 @@ async function salvarMetaAtual() {
 
   const cfg = {
     tipo,
-    faturamento: parseFloat($('faturamento').value) || 0,
+    faturamento: lerValorCampo($('faturamento').value),
     percentual:  parseFloat($('percentual').value)  || 0,
-    metaFixa:    parseFloat($('meta-fixa').value)   || 0,
+    metaFixa:    lerValorCampo($('meta-fixa').value),
   };
 
   const btn = $('btn-salvar-meta');
@@ -1166,7 +1167,7 @@ async function lancarCompra() {
   const data = $('l-data').value;
   const fornecedor = $('l-fornecedor').value.trim();
   const categoria = ''; // campo retirado da tela; a coluna segue na planilha
-  const valor = parseFloat($('l-valor').value);
+  const valor = lerValorCampo($('l-valor').value);
   const obs = $('l-obs').value.trim();
 
   if (!data)                 return toast('Informe a data', 'erro');
@@ -1336,6 +1337,75 @@ function abrirPainelMeta(abrir) {
   $('painel-meta').hidden = !abrir;
   $('btn-ajustar-meta').setAttribute('aria-expanded', abrir ? 'true' : 'false');
   $('btn-ajustar-meta').textContent = abrir ? 'Fechar ajuste' : 'Ajustar meta';
+}
+
+/* ---------- CAMPOS DE VALOR (R$) ---------- */
+// "600.000,00" -> 600000 ; "4.244,81" -> 4244.81
+function lerValorCampo(texto) {
+  const limpo = String(texto || '').replace(/[^\d,]/g, '');
+  if (!limpo) return 0;
+  const partes = limpo.split(',');
+  const inteiro = partes[0] || '0';
+  const centavos = (partes[1] || '').slice(0, 2).padEnd(2, '0');
+  return Number(inteiro + '.' + centavos) || 0;
+}
+
+// 600000 -> "600.000,00"
+function formatarValorCampo(numero) {
+  return (Number(numero) || 0).toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+}
+
+// Formata o que está sendo digitado: pontos de milhar entram sozinhos, a vírgula separa os centavos
+function mascararValor(texto) {
+  let limpo = String(texto || '').replace(/[^\d,]/g, '');
+  const virgula = limpo.indexOf(',');
+  let inteiro = virgula === -1 ? limpo : limpo.slice(0, virgula);
+  let centavos = virgula === -1 ? null : limpo.slice(virgula + 1).replace(/,/g, '').slice(0, 2);
+  inteiro = inteiro.replace(/^0+(?=\d)/, '');
+  if (virgula !== -1 && inteiro === '') inteiro = '0';
+  inteiro = inteiro.replace(/\B(?=(\d{3})+(?!\d))/g, '.');
+  return centavos === null ? inteiro : inteiro + ',' + centavos;
+}
+
+function ligarCampoMoeda(campo) {
+  campo.addEventListener('keydown', e => {
+    // O ponto do teclado numérico vale como vírgula dos centavos
+    if (e.key === '.' && !e.ctrlKey && !e.metaKey) {
+      e.preventDefault();
+      if (!campo.value.includes(',')) {
+        const ini = campo.selectionStart, fim = campo.selectionEnd;
+        campo.setRangeText(',', ini, fim, 'end');
+        campo.dispatchEvent(new Event('input', { bubbles: true }));
+      }
+    }
+  });
+
+  campo.addEventListener('input', () => {
+    // Guarda quantos dígitos/vírgula havia antes do cursor para recolocá-lo no mesmo ponto
+    const antes = campo.value.slice(0, campo.selectionStart).replace(/[^\d,]/g, '').replace(/^0+(?=\d)/, '').length;
+    const novo = mascararValor(campo.value);
+    campo.value = novo;
+    let pos = 0, contados = 0;
+    while (pos < novo.length && contados < antes) {
+      if (/[\d,]/.test(novo[pos])) contados++;
+      pos++;
+    }
+    campo.setSelectionRange(pos, pos);
+  });
+
+  campo.addEventListener('paste', e => {
+    // Valor colado no formato 1234.56 (ponto como decimal) é convertido para 1.234,56
+    const colado = (e.clipboardData || window.clipboardData).getData('text').trim();
+    if (/^\d+\.\d{1,2}$/.test(colado)) {
+      e.preventDefault();
+      campo.value = mascararValor(colado.replace('.', ','));
+    }
+  });
+
+  campo.addEventListener('blur', () => {
+    if (campo.value.trim() === '') return;
+    campo.value = formatarValorCampo(lerValorCampo(campo.value));
+  });
 }
 
 function dataLocalISO() {
@@ -1625,6 +1695,7 @@ async function inicializar() {
   // Data hoje
   $('l-data').value = dataLocalISO();
 
+  document.querySelectorAll('.campo-moeda').forEach(ligarCampoMoeda);
   $('btn-tema').addEventListener('click', alternarTema);
   atualizarBotaoTema();
   $('btn-ajustar-meta').addEventListener('click', () => { painelMetaAutomatico = false; abrirPainelMeta($('painel-meta').hidden); });
