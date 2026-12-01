@@ -326,46 +326,105 @@
       background: var(--superficie);
       border: 1px solid var(--linha);
       border-radius: var(--raio);
-      padding: 20px 22px;
+      padding: 20px 24px 24px;
       margin-top: 12px;
     }
 
     .painel-meta[hidden] { display: none; }
 
-    .painel-meta h2 { font-size: 17px; font-weight: 700; color: var(--destaque); }
-    .painel-meta > p { font-size: 13px; color: var(--tinta-suave); margin: 2px 0 14px; max-width: 70ch; }
-
-    .config-grid {
+    .meta-cabeca {
       display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 16px 24px;
       flex-wrap: wrap;
-      gap: 14px 16px;
-      align-items: flex-end;
     }
 
-    .config-grid .campo { flex: 1 1 180px; }
-    .config-grid .campo-tipo { flex: 1 1 100%; }
-    .config-grid .campo-acao { flex: 0 0 auto; }
+    .painel-meta h2 { font-size: 17px; font-weight: 700; color: var(--destaque); }
+    .meta-cabeca p { font-size: 13px; color: var(--tinta-suave); margin-top: 2px; max-width: 62ch; }
 
-    .radio-grupo { display: flex; gap: 8px; flex-wrap: wrap; }
+    /* Escolha do modo de cálculo */
+    .segmento {
+      display: inline-flex;
+      padding: 3px;
+      background: var(--chip);
+      border-radius: 10px;
+      flex: none;
+    }
 
-    .radio-opcao {
-      display: flex;
-      align-items: center;
-      gap: 7px;
-      padding: 8px 14px;
-      border: 1px solid var(--linha);
-      border-radius: 8px;
+    .segmento-opcao { position: relative; cursor: pointer; }
+
+    .segmento-opcao input {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      margin: 0;
+      opacity: 0;
       cursor: pointer;
+    }
+
+    .segmento-opcao span {
+      display: block;
+      padding: 7px 14px;
+      border-radius: 8px;
       font-size: 14px;
       font-weight: 500;
-      text-transform: none;
-      letter-spacing: 0;
-      color: var(--tinta);
-      background: var(--superficie);
+      color: var(--tinta-suave);
+      white-space: nowrap;
     }
 
-    .radio-opcao input { margin: 0; width: auto; height: auto; padding: 0; accent-color: var(--destaque); }
-    .radio-opcao.ativo { border-color: var(--destaque); background: var(--suave); color: var(--destaque); font-weight: 600; }
+    .segmento-opcao.ativo span {
+      background: var(--superficie);
+      color: var(--destaque);
+      font-weight: 600;
+      box-shadow: 0 1px 2px rgba(16, 16, 82, 0.18);
+    }
+
+    .segmento-opcao input:focus-visible + span { outline: 3px solid var(--foco); outline-offset: 1px; }
+
+    /* A conta da meta: faturamento × percentual = meta */
+    .meta-conta {
+      display: flex;
+      align-items: flex-end;
+      gap: 12px;
+      flex-wrap: wrap;
+      margin-top: 20px;
+      padding-top: 20px;
+      border-top: 1px solid var(--linha-suave);
+    }
+
+    .meta-conta .campo { flex: 0 1 250px; }
+    .meta-conta #campo-percentual { flex: 0 0 120px; }
+
+    .meta-sinal {
+      height: 42px;
+      display: flex;
+      align-items: center;
+      font-size: 22px;
+      font-weight: 500;
+      color: var(--apagado);
+    }
+
+    .meta-resultado { flex: 1 1 200px; min-width: 0; }
+    .meta-resultado span { display: block; font-size: 13px; font-weight: 600; color: var(--tinta); margin-bottom: 5px; }
+
+    .meta-resultado output {
+      display: flex;
+      align-items: center;
+      height: 42px;
+      font-family: var(--fonte-numero);
+      font-size: 32px;
+      font-weight: 700;
+      line-height: 1;
+      color: var(--destaque);
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+    }
+
+    .meta-conta.modo-fixo .meta-sinal,
+    .meta-conta.modo-fixo .meta-resultado { display: none; }
+    .meta-conta.modo-fixo .campo { flex: 0 1 300px; }
 
     /* ===== Campos ===== */
     .campo { display: flex; flex-direction: column; gap: 5px; }
@@ -395,6 +454,34 @@
     }
 
     .campo input::placeholder, .filtros input::placeholder { color: var(--apagado); }
+
+    .com-afixo {
+      display: flex;
+      align-items: center;
+      height: 42px;
+      border: 1px solid var(--linha);
+      border-radius: 8px;
+      background: var(--superficie);
+    }
+
+    .com-afixo > span { padding-left: 12px; font-size: 15px; color: var(--tinta-suave); }
+    .com-afixo.sufixo > span { padding: 0 12px 0 0; }
+
+    .campo .com-afixo input,
+    .campo .com-afixo input:focus {
+      flex: 1;
+      min-width: 0;
+      height: 40px;
+      border: none;
+      box-shadow: none;
+      background: transparent;
+      padding: 0 12px 0 6px;
+      font-weight: 600;
+    }
+
+    .campo .com-afixo.sufixo input { padding: 0 4px 0 12px; }
+
+    .com-afixo:focus-within { border-color: var(--destaque); box-shadow: 0 0 0 3px var(--foco-suave); }
     .campo .dica { font-size: 12px; color: var(--tinta-suave); }
 
     /* ===== Botões ===== */
@@ -669,6 +756,15 @@
       .header-mes { flex: 1; }
       main { padding: 14px 12px 32px; }
       .saldo { padding: 20px 18px; border-radius: 12px; }
+      .painel-meta { padding: 16px; }
+      .segmento { display: flex; width: 100%; }
+      .segmento-opcao { flex: 1; text-align: center; }
+      .segmento-opcao span { padding: 8px 6px; white-space: normal; height: 100%; display: flex; align-items: center; justify-content: center; }
+      .meta-sinal { display: none; }
+      .meta-conta .campo, .meta-conta.modo-fixo .campo { flex: 1 1 100%; }
+      .meta-conta #campo-percentual { flex: 0 0 110px; }
+      .meta-resultado { flex: 1; }
+      .meta-conta .btn { flex: 1 1 100%; }
       .saldo-cabeca { flex-direction: column-reverse; align-items: stretch; gap: 14px; }
       .saldo-cabeca > div { min-width: 0; }
       .btn-meta { align-self: flex-end; }
@@ -756,42 +852,58 @@
 
     <!-- ===== Ajuste da meta ===== -->
     <section class="painel-meta" id="painel-meta" hidden>
-      <h2>Meta de compras do mês</h2>
-      <p>Pela regra 65/25/10, até 65% do faturamento vai para compras, 25% para despesas e 10% sobra. Cada mês guarda a própria meta.</p>
+      <div class="meta-cabeca">
+        <div>
+          <h2>Meta de compras do mês</h2>
+          <p>Pela regra 65/25/10, até 65% do faturamento vai para compras, 25% para despesas e 10% sobra. Cada mês guarda a própria meta.</p>
+        </div>
+        <div class="segmento" role="radiogroup" aria-label="Como calcular a meta">
+          <label class="segmento-opcao" id="opcao-percentual">
+            <input type="radio" name="tipo-meta" value="percentual" checked />
+            <span>Percentual do faturamento</span>
+          </label>
+          <label class="segmento-opcao" id="opcao-fixo">
+            <input type="radio" name="tipo-meta" value="fixo" />
+            <span>Valor fixo</span>
+          </label>
+        </div>
+      </div>
 
-      <div class="config-grid">
-        <div class="campo campo-tipo">
-          <label>Como calcular</label>
-          <div class="radio-grupo">
-            <label class="radio-opcao" id="opcao-percentual">
-              <input type="radio" name="tipo-meta" value="percentual" checked />
-              <span>Percentual do faturamento</span>
-            </label>
-            <label class="radio-opcao" id="opcao-fixo">
-              <input type="radio" name="tipo-meta" value="fixo" />
-              <span>Valor fixo</span>
-            </label>
+      <div class="meta-conta" id="meta-conta">
+        <div class="campo" id="campo-faturamento">
+          <label for="faturamento">Faturamento previsto</label>
+          <div class="com-afixo">
+            <span>R$</span>
+            <input type="text" id="faturamento" class="campo-moeda" inputmode="decimal" autocomplete="off" placeholder="1.100.000,00" />
           </div>
         </div>
 
-        <div class="campo" id="campo-faturamento">
-          <label for="faturamento">Faturamento previsto (R$)</label>
-          <input type="text" id="faturamento" class="campo-moeda" inputmode="decimal" autocomplete="off" placeholder="Ex.: 1.100.000,00" />
-        </div>
+        <span class="meta-sinal" aria-hidden="true">×</span>
 
         <div class="campo" id="campo-percentual">
-          <label for="percentual">Percentual para compras (%)</label>
-          <input type="number" id="percentual" step="0.1" min="0" max="100" value="65" />
+          <label for="percentual">Para compras</label>
+          <div class="com-afixo sufixo">
+            <input type="number" id="percentual" step="0.1" min="0" max="100" value="65" />
+            <span>%</span>
+          </div>
+        </div>
+
+        <span class="meta-sinal" aria-hidden="true">=</span>
+
+        <div class="meta-resultado">
+          <span>Meta do mês</span>
+          <output id="meta-previa" for="faturamento percentual">R$ 0,00</output>
         </div>
 
         <div class="campo" id="campo-meta-fixa" style="display:none">
-          <label for="meta-fixa">Meta do mês (R$)</label>
-          <input type="text" id="meta-fixa" class="campo-moeda" inputmode="decimal" autocomplete="off" placeholder="Ex.: 660.000,00" />
+          <label for="meta-fixa">Meta do mês</label>
+          <div class="com-afixo">
+            <span>R$</span>
+            <input type="text" id="meta-fixa" class="campo-moeda" inputmode="decimal" autocomplete="off" placeholder="660.000,00" />
+          </div>
         </div>
 
-        <div class="campo campo-acao">
-          <button class="btn btn-secondary" id="btn-salvar-meta">Salvar meta</button>
-        </div>
+        <button class="btn btn-secondary" id="btn-salvar-meta">Salvar meta</button>
       </div>
     </section>
 
@@ -1129,6 +1241,15 @@ function atualizarUITipoMeta() {
   $('campo-meta-fixa').style.display   = percentual ? 'none' : '';
   $('opcao-percentual').classList.toggle('ativo', percentual);
   $('opcao-fixo').classList.toggle('ativo', !percentual);
+  $('meta-conta').classList.toggle('modo-fixo', !percentual);
+  atualizarPreviaMeta();
+}
+
+// Mostra o resultado da conta enquanto o usuário digita, antes de salvar
+function atualizarPreviaMeta() {
+  const faturamento = lerValorCampo($('faturamento').value);
+  const percentual = parseFloat($('percentual').value) || 0;
+  $('meta-previa').textContent = brl(faturamento * (percentual / 100));
 }
 
 async function salvarMetaAtual() {
@@ -1696,6 +1817,7 @@ async function inicializar() {
   $('l-data').value = dataLocalISO();
 
   document.querySelectorAll('.campo-moeda').forEach(ligarCampoMoeda);
+  ['faturamento', 'percentual'].forEach(id => $(id).addEventListener('input', atualizarPreviaMeta));
   $('btn-tema').addEventListener('click', alternarTema);
   atualizarBotaoTema();
   $('btn-ajustar-meta').addEventListener('click', () => { painelMetaAutomatico = false; abrirPainelMeta($('painel-meta').hidden); });
